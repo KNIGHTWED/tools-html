@@ -2,44 +2,251 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SVG Converter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-border: rgba(148, 163, 184, 0.18);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --shadow: 0 18px 50px rgba(2, 6, 23, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.22), transparent 32%),
+        radial-gradient(circle at right 20%, rgba(34, 197, 94, 0.16), transparent 28%),
+        linear-gradient(160deg, #020617 0%, #0f172a 52%, #111827 100%);
+    }
+
+    .wrap {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 56px;
+    }
+
+    .hero {
+      padding: 28px;
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .back-link {
+      color: #bae6fd;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(32px, 4vw, 48px);
+      line-height: 1.05;
+    }
+
+    .desc {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    .card {
+      margin-top: 22px;
+      padding: 20px;
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.68);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.24);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    input[type="file"],
+    select,
+    button {
+      font: inherit;
+    }
+
+    input[type="file"] {
+      display: block;
+      width: 100%;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.45);
+      color: var(--text);
+    }
+
+    .file-info {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      color: #cbd5e1;
+      line-height: 1.7;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button.primary {
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      color: #04111f;
+    }
+
+    .button.secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .canvas {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .wrap {
+        width: min(100% - 20px, 1100px);
+        padding-top: 20px;
+      }
+
+      .hero {
+        padding: 20px;
+        border-radius: 20px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h2>SVG → PNG / JPEG 변환</h2>
+  <main class="wrap">
+    <section class="hero">
+      <div class="topbar">
+        <div class="eyebrow">tools-html · SVG 변환기</div>
+        <a class="back-link" href="main.html">← 홈으로 돌아가기</a>
+      </div>
 
-  <input type="file" id="svgInput" accept=".svg,image/svg+xml" />
+      <h1>SVG → PNG / JPEG 변환</h1>
+      <p class="desc">
+        SVG 파일을 선택한 뒤 원하는 출력 형식과 배율을 정하고 바로 다운로드할 수 있습니다.
+        홈 페이지와 같은 스타일로 정리한 버전입니다.
+      </p>
 
-  <div id="fileInfo" style="margin-top: 12px;">
-    SVG 파일을 선택해주세요.
-  </div>
+      <div class="card">
+        <div class="field">
+          <label class="label" for="svgInput">SVG 파일</label>
+          <input type="file" id="svgInput" accept=".svg,image/svg+xml" />
+          <div class="file-info" id="fileInfo">SVG 파일을 선택해주세요.</div>
+        </div>
 
-  <br />
+        <div class="field">
+          <label class="label" for="format">변환 형식</label>
+          <select id="format">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPEG</option>
+          </select>
+        </div>
 
-  <label>
-    변환 형식:
-    <select id="format">
-      <option value="image/png">PNG</option>
-      <option value="image/jpeg">JPEG</option>
-    </select>
-  </label>
+        <div class="field">
+          <label class="label" for="scale">출력 스케일</label>
+          <select id="scale">
+            <option value="1">원본 크기</option>
+            <option value="2">2배</option>
+            <option value="3">3배</option>
+            <option value="4">4배</option>
+          </select>
+        </div>
 
-  <br /><br />
+        <div class="actions">
+          <button class="button primary" onclick="convertSvg()">변환 다운로드</button>
+          <a class="button secondary" href="main.html">홈으로</a>
+        </div>
 
-  <label>
-    출력 스케일:
-    <select id="scale">
-      <option value="1">원본 크기</option>
-      <option value="2">2배</option>
-      <option value="3">3배</option>
-      <option value="4">4배</option>
-    </select>
-  </label>
-
-  <br /><br />
-
-  <button onclick="convertSvg()">변환 다운로드</button>
-
-  <canvas id="canvas" style="display:none;"></canvas>
+        <canvas id="canvas" class="canvas"></canvas>
+      </div>
+    </section>
+  </main>
 
   <script>
     const input = document.getElementById("svgInput");
