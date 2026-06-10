@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tools-html 홈</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-border: rgba(148, 163, 184, 0.18);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --shadow: 0 18px 50px rgba(2, 6, 23, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.22), transparent 32%),
+        radial-gradient(circle at right 20%, rgba(34, 197, 94, 0.16), transparent 28%),
+        linear-gradient(160deg, #020617 0%, #0f172a 52%, #111827 100%);
+    }
+
+    .wrap {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0 56px;
+    }
+
+    .hero {
+      padding: 28px;
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.05;
+    }
+
+    .desc {
+      margin: 0;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+      padding: 20px;
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.68);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.24);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.86);
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .meta {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button.primary {
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      color: #04111f;
+    }
+
+    .button.secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .footer {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 640px) {
+      .wrap {
+        width: min(100% - 20px, 1100px);
+        padding-top: 20px;
+      }
+
+      .hero {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      .card {
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">tools-html · home</div>
+      <h1>HTML 도구 모음</h1>
+      <p class="desc">
+        이 페이지는 현재 폴더에 있는 HTML 도구들을 한곳에 모아둔 시작 페이지입니다.
+        아래 버튼을 눌러 원하는 도구로 바로 이동할 수 있습니다.
+      </p>
+
+      <div class="grid">
+        <article class="card">
+          <div>
+            <h2>HTML 텍스트 추출</h2>
+            <p>HTML 파일을 열어서 태그를 제거하고 본문 텍스트를 확인하는 도구입니다.</p>
+            <div class="meta">파일: <strong>html_replace_func.html</strong></div>
+          </div>
+          <div class="actions">
+            <a class="button primary" href="html_replace_func.html">열기</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h2>SVG 변환기</h2>
+            <p>SVG 파일을 PNG 또는 JPEG로 바꾸고, 배율도 조절할 수 있는 도구입니다.</p>
+            <div class="meta">파일: <strong>svg_to_png_jpeg.html</strong></div>
+          </div>
+          <div class="actions">
+            <a class="button primary" href="svg_to_png_jpeg.html">열기</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <h2>Time Tools</h2>
+            <p>현재는 파일이 비어 있습니다. 나중에 새 도구를 추가하면 이 자리에서 바로 연결할 수 있습니다.</p>
+            <div class="meta">파일: <strong>time tools.html</strong></div>
+          </div>
+          <div class="actions">
+            <a class="button secondary" href="time tools.html">열기</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="footer">
+        필요하면 여기서 카드 순서나 설명도 바로 바꿔드릴 수 있어요.
+      </div>
+    </section>
+  </main>
+</body>
+</html>
