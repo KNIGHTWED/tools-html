@@ -1,0 +1,1127 @@
+﻿<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>페이퍼스캔 · 문서 스캔 편집기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#222e29;font:15px/1.55 "Malgun Gothic",sans-serif}main{padding:clamp(12px,1.4vw,28px);margin:auto}h1{font-size:30px;margin:0 0 20px;letter-spacing:-1.8px}h2{font-size:17px;margin:0}button,select{font:inherit;color:inherit;background:white;border:1px solid #c8cfc5;border-radius:7px;padding:8px 13px;cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:default}.primary{background:#20553f;border-color:#20553f;color:white;font-weight:700}.layout{display:grid;grid-template-columns:clamp(260px,23vw,520px) minmax(0,1fr) clamp(220px,16vw,310px);gap:14px}.panel{background:white;border:1px solid #d8ddd3;border-radius:13px;padding:17px;min-width:0}.panelhead,.toolbar,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.count,small,.hint{color:#626e64;font-size:13px}.add{width:100%;margin:15px 0}.pages{min-height:0;overflow:auto}.page{width:100%;padding:7px;display:flex;align-items:center;gap:8px;text-align:left;margin:3px 0}.page[aria-current=true]{background:#e8f1e9;border-color:#407454}.page img{width:36px;height:47px;flex-shrink:0;object-fit:contain;background:#dee3da}.page span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:13px}.toolbar{margin-bottom:12px;flex-wrap:wrap}.tabs{display:flex;background:#edf0e9;padding:3px;border-radius:8px}.tabs button{border:0;background:transparent;font-size:13px;padding:5px 10px}.tabs button.active{background:white;box-shadow:0 1px 3px #0002}.stage{background-color:#e9ece5;background-image:radial-gradient(#bdc6ba .85px,transparent .85px);background-size:13px 13px;min-height:0;min-width:0;grid-template: minmax(0,1fr) / minmax(0,1fr);display:grid;place-items:center;border-radius:8px;overflow:hidden;position:relative}.empty{text-align:center;padding:15px}.empty b{display:block;font-size:19px;margin:10px}.paper{display:inline-block;width:47px;height:60px;background:#fff;border:2px solid #789180;border-radius:3px;transform:rotate(-7deg);box-shadow:5px 5px #b8cbb9;color:#68806e;font-size:25px}.stage svg,.stage canvas{width:100%;height:100%;object-fit:contain;min-height:0}.stage svg{touch-action:none}.handle{cursor:grab;fill:white;stroke:#18563a;stroke-width:3;vector-effect:non-scaling-stroke}.handle:focus{fill:#ffdf73}.hint{margin:12px 0 0}.settings label{display:block;margin:16px 0 8px}.settings input{accent-color:#20553f}.settings input[type=range],select,.save{width:100%}output{font-weight:700;color:#20553f}.line{border:0;border-top:1px solid #dde1d8;margin:23px 0}.save{margin-top:12px}.reset{padding:3px 8px;font-size:12px}.foot{display:flex;align-items:center;justify-content:space-between;gap:5px}.foot .hint{margin:10px 0}.status{min-height:22px;font-size:13px;color:#31553c}[hidden]{display:none!important}:focus-visible{outline:3px solid #ba8a23;outline-offset:2px}
+.loupe{position:absolute;bottom:12px;right:12px;width:clamp(96px,25%,154px);aspect-ratio:1;border:3px solid white;border-radius:50%;overflow:hidden;pointer-events:none;background:#ced4ca;box-shadow:0 0 0 1px #617066,0 3px 12px #13291d44}
+.loupe.left{right:auto;left:12px}.loupe svg{display:block}.loupe .reticle{position:absolute;inset:0;filter:drop-shadow(0 0 1px white);stroke:#17472e;stroke-width:1.5;fill:none}
+.page[draggable=true]{cursor:grab}.page.drag-target{outline:2px dashed #357252;outline-offset:-2px}.page.dragging{opacity:.55}
+.page-row{position:relative;margin:4px 0}
+.page-row .page{margin:0;padding-right:39px;min-height:60px}
+.remove-page{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:#55665b;font:22px/1 sans-serif}
+.remove-page:hover,.remove-page:focus-visible{color:#8d2c20;background:#f6e6df}
+@media(min-width:901px){
+  main{height:100vh;height:100dvh;min-height:440px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .layout,.panel{min-height:0}
+  .layout>aside:first-child{display:flex;flex-direction:column}
+  .layout>section{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  .settings{overflow:auto}
+}
+@media(max-width:900px){
+  .layout{grid-template-columns:clamp(230px,30vw,290px) minmax(0,1fr)}
+  .pages{max-height:65dvh}
+  .settings{grid-column:1/-1}
+  .stage{height:65vh;height:65dvh}
+}
+@media(max-width:650px){
+  main{padding:12px}h1{font-size:24px;margin-bottom:12px}
+  .layout{display:flex;flex-direction:column}.panel{padding:12px}
+  .pages{display:flex;gap:6px}.page-row{flex:0 0 min(82%,320px)}
+  .stage{height:55vh;height:55dvh}.add{margin:8px 0}
+}
+:root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-border: rgba(148, 163, 184, 0.18);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --shadow: 0 18px 50px rgba(2, 6, 23, 0.45);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.22), transparent 32%),
+        radial-gradient(circle at right 20%, rgba(34, 197, 94, 0.16), transparent 28%),
+        linear-gradient(160deg, #020617 0%, #0f172a 52%, #111827 100%);
+    }
+html{min-height:100%;color-scheme:dark}
+body{min-height:100vh}
+.panel{background:rgba(15,23,42,.68);border-color:var(--panel-border);border-radius:20px;box-shadow:0 10px 30px rgba(2,6,23,.24)}
+button,select{background:rgba(255,255,255,.04);border-color:rgba(148,163,184,.22);border-radius:12px}
+select option{background:var(--bg-soft);color:var(--text)}
+button:enabled:hover,select:enabled:hover{border-color:var(--accent)}
+.primary{background:linear-gradient(135deg,var(--accent),#0ea5e9);color:#04111f;border-color:transparent}
+.count,small,.hint,.remove-page{color:var(--muted)}
+.tabs,.page img{background:#020617}
+.tabs button.active,.page[aria-current=true]{background:#15364d;color:#bae6fd;border-color:var(--accent)}
+.stage{background-color:#0b1426;background-image:radial-gradient(#314155 .85px,transparent .85px)}
+.paper{background:var(--bg-soft);color:#bae6fd;border-color:var(--accent);box-shadow:5px 5px #16405a}
+.settings input{accent-color:var(--accent)}
+output,.status{color:#bae6fd}.line{border-color:var(--panel-border)}
+#outline{fill:var(--accent);stroke:var(--accent)}
+.handle{stroke:#0369a1}.handle:focus{fill:#bae6fd}
+.loupe{background:var(--bg-soft);border-color:#bae6fd;box-shadow:var(--shadow)}
+.loupe .reticle{stroke:#075985}
+.page.drag-target,:focus-visible{outline-color:var(--accent)}
+.remove-page:hover,.remove-page:focus-visible{background:#42232f;color:#fecaca}
+</style><main><h1>문서 스캔 편집기</h1><div class="layout">
+<aside class="panel"><div class="panelhead"><h2>페이지 목록</h2><span class="count" id="count">0장</span></div><button class="add" id="add">＋ 이미지 추가</button><input id="files" type="file" accept="image/*" multiple hidden><p class="hint" id="orderHint" hidden>페이지를 끌어 순서를 바꾸세요.</p><div id="pages" class="pages"></div></aside>
+<section class="panel"><div class="toolbar"><h2 id="title">편집 화면</h2><div class="tabs"><button id="edit" class="active">영역 지정</button><button id="preview">스캔 미리보기</button></div></div><div class="stage" id="stage"><div class="empty" id="empty"><span class="paper" aria-hidden="true">≡</span><b>스캔할 사진을 추가하세요</b><p class="hint">여기에 여러 장을 끌어다 놓을 수 있습니다.</p><p><button class="primary" id="choose">이미지 선택</button></p></div><svg id="svg" hidden aria-label="문서 영역 편집"><image id="source"/><polygon id="outline" fill="#76cc8e" fill-opacity=".12" stroke="#176040" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div id="loupe" class="loupe" hidden aria-hidden="true"><svg id="loupeView"><image id="loupePhoto"/></svg><svg class="reticle" viewBox="0 0 100 100"><path d="M50 35v12m0 6v12M35 50h12m6 0h12"/></svg></div><canvas id="result" hidden></canvas></div><div class="foot"><p class="hint" id="guide"></p><button id="reset" class="reset" hidden>영역 초기화</button></div></section>
+<aside class="panel settings"><h2>크롭</h2><label for="aspect">현재 페이지 비율</label><select id="aspect" disabled><option value="free">지정 영역 그대로</option><option value="portrait">A4 세로 (210 × 297)</option><option value="landscape">A4 가로 (297 × 210)</option></select><label><input type="checkbox" id="aspectSync"> 모든 페이지에 같은 비율</label><hr class="line"><h2>색감 보정</h2><label for="strength" class="row">보정 강도　<output id="value">65%</output></label><input id="strength" type="range" min="0" max="100" value="65"><div class="row"><small>원본</small><small>밝은 스캔</small></div><label><input type="checkbox" id="sync" checked> 모든 페이지에 같은 보정</label><hr class="line"><h2>저장</h2><label for="format">파일 형식</label><select id="format"><option value="pdf">PDF · 한 문서로 묶기</option><option value="png">PNG · 페이지별 이미지</option></select><p class="hint" id="formatHint"></p><button id="save" class="primary save" disabled>전체 페이지 저장</button><p class="status" id="status" role="status"></p></aside></div></main>
+<script>
+// js-aruco · https://github.com/jcmellado/js-aruco/blob/master/src/cv.js
+/*
+Copyright (c) 2011 Juan Mellado
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
+/*
+References:
+- "OpenCV: Open Computer Vision Library"
+  http://sourceforge.net/projects/opencvlibrary/
+- "Stack Blur: Fast But Goodlooking"
+  http://incubator.quasimondo.com/processing/fast_blur_deluxe.php
+*/
+
+var CV = CV || {};
+
+CV.Image = function(width, height, data){
+  this.width = width || 0;
+  this.height = height || 0;
+  this.data = data || [];
+};
+
+CV.grayscale = function(imageSrc, imageDst){
+  var src = imageSrc.data, dst = imageDst.data, len = src.length,
+      i = 0, j = 0;
+
+  for (; i < len; i += 4){
+    dst[j ++] =
+      (src[i] * 0.299 + src[i + 1] * 0.587 + src[i + 2] * 0.114 + 0.5) & 0xff;
+  }
+  
+  imageDst.width = imageSrc.width;
+  imageDst.height = imageSrc.height;
+  
+  return imageDst;
+};
+
+CV.threshold = function(imageSrc, imageDst, threshold){
+  var src = imageSrc.data, dst = imageDst.data,
+      len = src.length, tab = [], i;
+
+  for (i = 0; i < 256; ++ i){
+    tab[i] = i <= threshold? 0: 255;
+  }
+
+  for (i = 0; i < len; ++ i){
+    dst[i] = tab[ src[i] ];
+  }
+
+  imageDst.width = imageSrc.width;
+  imageDst.height = imageSrc.height;
+
+  return imageDst;
+};
+
+CV.adaptiveThreshold = function(imageSrc, imageDst, kernelSize, threshold){
+  var src = imageSrc.data, dst = imageDst.data, len = src.length, tab = [], i;
+
+  CV.stackBoxBlur(imageSrc, imageDst, kernelSize);
+
+  for (i = 0; i < 768; ++ i){
+    tab[i] = (i - 255 <= -threshold)? 255: 0;
+  }
+
+  for (i = 0; i < len; ++ i){
+    dst[i] = tab[ src[i] - dst[i] + 255 ];
+  }
+
+  imageDst.width = imageSrc.width;
+  imageDst.height = imageSrc.height;
+  
+  return imageDst;
+};
+
+CV.otsu = function(imageSrc){
+  var src = imageSrc.data, len = src.length, hist = [],
+      threshold = 0, sum = 0, sumB = 0, wB = 0, wF = 0, max = 0,
+      mu, between, i;
+
+  for (i = 0; i < 256; ++ i){
+    hist[i] = 0;
+  }
+  
+  for (i = 0; i < len; ++ i){
+    hist[ src[i] ] ++;
+  }
+
+  for (i = 0; i < 256; ++ i){
+    sum += hist[i] * i;
+  }
+
+  for (i = 0; i < 256; ++ i){
+    wB += hist[i];
+    if (0 !== wB){
+    
+      wF = len - wB;
+      if (0 === wF){
+        break;
+      }
+
+      sumB += hist[i] * i;
+      
+      mu = (sumB / wB) - ( (sum - sumB) / wF );
+
+      between = wB * wF * mu * mu;
+      
+      if (between > max){
+        max = between;
+        threshold = i;
+      }
+    }
+  }
+
+  return threshold;
+};
+
+CV.stackBoxBlurMult =
+  [1, 171, 205, 293, 57, 373, 79, 137, 241, 27, 391, 357, 41, 19, 283, 265];
+
+CV.stackBoxBlurShift =
+  [0, 9, 10, 11, 9, 12, 10, 11, 12, 9, 13, 13, 10, 9, 13, 13];
+
+CV.BlurStack = function(){
+  this.color = 0;
+  this.next = null;
+};
+
+CV.stackBoxBlur = function(imageSrc, imageDst, kernelSize){
+  var src = imageSrc.data, dst = imageDst.data,
+      height = imageSrc.height, width = imageSrc.width,
+      heightMinus1 = height - 1, widthMinus1 = width - 1,
+      size = kernelSize + kernelSize + 1, radius = kernelSize + 1,
+      mult = CV.stackBoxBlurMult[kernelSize],
+      shift = CV.stackBoxBlurShift[kernelSize],
+      stack, stackStart, color, sum, pos, start, p, x, y, i;
+
+  stack = stackStart = new CV.BlurStack();
+  for (i = 1; i < size; ++ i){
+    stack = stack.next = new CV.BlurStack();
+  }
+  stack.next = stackStart;
+
+  pos = 0;
+
+  for (y = 0; y < height; ++ y){
+    start = pos;
+    
+    color = src[pos];
+    sum = radius * color;
+    
+    stack = stackStart;
+    for (i = 0; i < radius; ++ i){
+      stack.color = color;
+      stack = stack.next;
+    }
+    for (i = 1; i < radius; ++ i){
+      stack.color = src[pos + i];
+      sum += stack.color;
+      stack = stack.next;
+    }
+  
+    stack = stackStart;
+    for (x = 0; x < width; ++ x){
+      dst[pos ++] = (sum * mult) >>> shift;
+      
+      p = x + radius;
+      p = start + (p < widthMinus1? p: widthMinus1);
+      sum -= stack.color - src[p];
+      
+      stack.color = src[p];
+      stack = stack.next;
+    }
+  }
+
+  for (x = 0; x < width; ++ x){
+    pos = x;
+    start = pos + width;
+    
+    color = dst[pos];
+    sum = radius * color;
+    
+    stack = stackStart;
+    for (i = 0; i < radius; ++ i){
+      stack.color = color;
+      stack = stack.next;
+    }
+    for (i = 1; i < radius; ++ i){
+      stack.color = dst[start];
+      sum += stack.color;
+      stack = stack.next;
+      
+      start += width;
+    }
+    
+    stack = stackStart;
+    for (y = 0; y < height; ++ y){
+      dst[pos] = (sum * mult) >>> shift;
+      
+      p = y + radius;
+      p = x + ( (p < heightMinus1? p: heightMinus1) * width );
+      sum -= stack.color - dst[p];
+      
+      stack.color = dst[p];
+      stack = stack.next;
+      
+      pos += width;
+    }
+  }
+
+  return imageDst;
+};
+
+CV.gaussianBlur = function(imageSrc, imageDst, imageMean, kernelSize){
+  var kernel = CV.gaussianKernel(kernelSize);
+
+  imageDst.width = imageSrc.width;
+  imageDst.height = imageSrc.height;
+  
+  imageMean.width = imageSrc.width;
+  imageMean.height = imageSrc.height;
+
+  CV.gaussianBlurFilter(imageSrc, imageMean, kernel, true);
+  CV.gaussianBlurFilter(imageMean, imageDst, kernel, false);
+
+  return imageDst;
+};
+
+CV.gaussianBlurFilter = function(imageSrc, imageDst, kernel, horizontal){
+  var src = imageSrc.data, dst = imageDst.data,
+      height = imageSrc.height, width = imageSrc.width,
+      pos = 0, limit = kernel.length >> 1,
+      cur, value, i, j, k;
+      
+  for (i = 0; i < height; ++ i){
+    
+    for (j = 0; j < width; ++ j){
+      value = 0.0;
+    
+      for (k = -limit; k <= limit; ++ k){
+
+        if (horizontal){
+          cur = pos + k;
+          if (j + k < 0){
+            cur = pos;
+          }
+          else if (j + k >= width){
+            cur = pos;
+          }
+        }else{
+          cur = pos + (k * width);
+          if (i + k < 0){
+            cur = pos;
+          }
+          else if (i + k >= height){
+            cur = pos;
+          }
+        }
+
+        value += kernel[limit + k] * src[cur];
+      }
+    
+      dst[pos ++] = horizontal? value: (value + 0.5) & 0xff;
+    }
+  }
+
+  return imageDst;
+};
+
+CV.gaussianKernel = function(kernelSize){
+  var tab =
+    [ [1],
+      [0.25, 0.5, 0.25],
+      [0.0625, 0.25, 0.375, 0.25, 0.0625],
+      [0.03125, 0.109375, 0.21875, 0.28125, 0.21875, 0.109375, 0.03125] ],
+    kernel = [], center, sigma, scale2X, sum, x, i;
+
+  if ( (kernelSize <= 7) && (kernelSize % 2 === 1) ){
+    kernel = tab[kernelSize >> 1];
+  }else{
+    center = (kernelSize - 1.0) * 0.5;
+    sigma = 0.8 + (0.3 * (center - 1.0) );
+    scale2X = -0.5 / (sigma * sigma);
+    sum = 0.0;
+    for (i = 0; i < kernelSize; ++ i){
+      x = i - center;
+      sum += kernel[i] = Math.exp(scale2X * x * x);
+    }
+    sum = 1 / sum;
+    for (i = 0; i < kernelSize; ++ i){
+      kernel[i] *= sum;
+    }  
+  }
+
+  return kernel;
+};
+
+CV.findContours = function(imageSrc, binary){
+  var width = imageSrc.width, height = imageSrc.height, contours = [],
+      src, deltas, pos, pix, nbd, outer, hole, i, j;
+  
+  src = CV.binaryBorder(imageSrc, binary);
+
+  deltas = CV.neighborhoodDeltas(width + 2);
+
+  pos = width + 3;
+  nbd = 1;
+
+  for (i = 0; i < height; ++ i, pos += 2){
+  
+    for (j = 0; j < width; ++ j, ++ pos){
+      pix = src[pos];
+
+      if (0 !== pix){
+        outer = hole = false;
+
+        if (1 === pix && 0 === src[pos - 1]){
+          outer = true;
+        }
+        else if (pix >= 1 && 0 === src[pos + 1]){
+          hole = true;
+        }
+
+        if (outer || hole){
+          ++ nbd;
+          
+          contours.push( CV.borderFollowing(src, pos, nbd, {x: j, y: i}, hole, deltas) );
+        }
+      }
+    }
+  }  
+
+  return contours;
+};
+
+CV.borderFollowing = function(src, pos, nbd, point, hole, deltas){
+  var contour = [], pos1, pos3, pos4, s, s_end, s_prev;
+
+  contour.hole = hole;
+      
+  s = s_end = hole? 0: 4;
+  do{
+    s = (s - 1) & 7;
+    pos1 = pos + deltas[s];
+    if (src[pos1] !== 0){
+      break;
+    }
+  }while(s !== s_end);
+  
+  if (s === s_end){
+    src[pos] = -nbd;
+    contour.push( {x: point.x, y: point.y} );
+
+  }else{
+    pos3 = pos;
+    s_prev = s ^ 4;
+
+    while(true){
+      s_end = s;
+    
+      do{
+        pos4 = pos3 + deltas[++ s];
+      }while(src[pos4] === 0);
+      
+      s &= 7;
+      
+      if ( ( (s - 1) >>> 0) < (s_end >>> 0) ){
+        src[pos3] = -nbd;
+      }
+      else if (src[pos3] === 1){
+        src[pos3] = nbd;
+      }
+
+      contour.push( {x: point.x, y: point.y} );
+      
+      s_prev = s;
+
+      point.x += CV.neighborhood[s][0];
+      point.y += CV.neighborhood[s][1];
+
+      if ( (pos4 === pos) && (pos3 === pos1) ){
+        break;
+      }
+      
+      pos3 = pos4;
+      s = (s + 4) & 7;
+    }
+  }
+
+  return contour;
+};
+
+CV.neighborhood = 
+  [ [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1] ];
+
+CV.neighborhoodDeltas = function(width){
+  var deltas = [], len = CV.neighborhood.length, i = 0;
+  
+  for (; i < len; ++ i){
+    deltas[i] = CV.neighborhood[i][0] + (CV.neighborhood[i][1] * width);
+  }
+  
+  return deltas.concat(deltas);
+};
+
+CV.approxPolyDP = function(contour, epsilon){
+  var slice = {start_index: 0, end_index: 0},
+      right_slice = {start_index: 0, end_index: 0},
+      poly = [], stack = [], len = contour.length,
+      pt, start_pt, end_pt, dist, max_dist, le_eps,
+      dx, dy, i, j, k;
+  
+  epsilon *= epsilon;
+  
+  k = 0;
+  
+  for (i = 0; i < 3; ++ i){
+    max_dist = 0;
+    
+    k = (k + right_slice.start_index) % len;
+    start_pt = contour[k];
+    if (++ k === len) {k = 0;}
+  
+    for (j = 1; j < len; ++ j){
+      pt = contour[k];
+      if (++ k === len) {k = 0;}
+    
+      dx = pt.x - start_pt.x;
+      dy = pt.y - start_pt.y;
+      dist = dx * dx + dy * dy;
+
+      if (dist > max_dist){
+        max_dist = dist;
+        right_slice.start_index = j;
+      }
+    }
+  }
+
+  if (max_dist <= epsilon){
+    poly.push( {x: start_pt.x, y: start_pt.y} );
+
+  }else{
+    slice.start_index = k;
+    slice.end_index = (right_slice.start_index += slice.start_index);
+  
+    right_slice.start_index -= right_slice.start_index >= len? len: 0;
+    right_slice.end_index = slice.start_index;
+    if (right_slice.end_index < right_slice.start_index){
+      right_slice.end_index += len;
+    }
+    
+    stack.push( {start_index: right_slice.start_index, end_index: right_slice.end_index} );
+    stack.push( {start_index: slice.start_index, end_index: slice.end_index} );
+  }
+
+  while(stack.length !== 0){
+    slice = stack.pop();
+    
+    end_pt = contour[slice.end_index % len];
+    start_pt = contour[k = slice.start_index % len];
+    if (++ k === len) {k = 0;}
+    
+    if (slice.end_index <= slice.start_index + 1){
+      le_eps = true;
+    
+    }else{
+      max_dist = 0;
+
+      dx = end_pt.x - start_pt.x;
+      dy = end_pt.y - start_pt.y;
+      
+      for (i = slice.start_index + 1; i < slice.end_index; ++ i){
+        pt = contour[k];
+        if (++ k === len) {k = 0;}
+        
+        dist = Math.abs( (pt.y - start_pt.y) * dx - (pt.x - start_pt.x) * dy);
+
+        if (dist > max_dist){
+          max_dist = dist;
+          right_slice.start_index = i;
+        }
+      }
+      
+      le_eps = max_dist * max_dist <= epsilon * (dx * dx + dy * dy);
+    }
+    
+    if (le_eps){
+      poly.push( {x: start_pt.x, y: start_pt.y} );
+
+    }else{
+      right_slice.end_index = slice.end_index;
+      slice.end_index = right_slice.start_index;
+
+      stack.push( {start_index: right_slice.start_index, end_index: right_slice.end_index} );
+      stack.push( {start_index: slice.start_index, end_index: slice.end_index} );
+    }
+  }
+  
+  return poly;
+};
+
+CV.warp = function(imageSrc, imageDst, contour, warpSize){
+  var src = imageSrc.data, dst = imageDst.data,
+      width = imageSrc.width, height = imageSrc.height,
+      pos = 0,
+      sx1, sx2, dx1, dx2, sy1, sy2, dy1, dy2, p1, p2, p3, p4,
+      m, r, s, t, u, v, w, x, y, i, j;
+  
+  m = CV.getPerspectiveTransform(contour, warpSize - 1);
+
+  r = m[8];
+  s = m[2];
+  t = m[5];
+  
+  for (i = 0; i < warpSize; ++ i){
+    r += m[7];
+    s += m[1];
+    t += m[4];
+
+    u = r;
+    v = s;
+    w = t;
+    
+    for (j = 0; j < warpSize; ++ j){
+      u += m[6];
+      v += m[0];
+      w += m[3];
+
+      x = v / u;
+      y = w / u;
+
+      sx1 = x >>> 0;
+      sx2 = (sx1 === width - 1)? sx1: sx1 + 1;
+      dx1 = x - sx1;
+      dx2 = 1.0 - dx1;
+
+      sy1 = y >>> 0;
+      sy2 = (sy1 === height - 1)? sy1: sy1 + 1;
+      dy1 = y - sy1;
+      dy2 = 1.0 - dy1;
+
+      p1 = p2 = sy1 * width;
+      p3 = p4 = sy2 * width;
+
+      dst[pos ++] = 
+        (dy2 * (dx2 * src[p1 + sx1] + dx1 * src[p2 + sx2]) +
+         dy1 * (dx2 * src[p3 + sx1] + dx1 * src[p4 + sx2]) ) & 0xff;
+
+    }
+  }
+
+  imageDst.width = warpSize;
+  imageDst.height = warpSize;
+
+  return imageDst;
+};
+
+CV.getPerspectiveTransform = function(src, size){
+  var rq = CV.square2quad(src);
+  
+  rq[0] /= size;
+  rq[1] /= size;
+  rq[3] /= size;
+  rq[4] /= size;
+  rq[6] /= size;
+  rq[7] /= size;
+  
+  return rq;
+};
+
+CV.square2quad = function(src){
+  var sq = [], px, py, dx1, dx2, dy1, dy2, den;
+  
+  px = src[0].x - src[1].x + src[2].x - src[3].x;
+  py = src[0].y - src[1].y + src[2].y - src[3].y;
+  
+  if (0 === px && 0 === py){
+    sq[0] = src[1].x - src[0].x;
+    sq[1] = src[2].x - src[1].x;
+    sq[2] = src[0].x;
+    sq[3] = src[1].y - src[0].y;
+    sq[4] = src[2].y - src[1].y;
+    sq[5] = src[0].y;
+    sq[6] = 0;
+    sq[7] = 0;
+    sq[8] = 1;
+
+  }else{
+    dx1 = src[1].x - src[2].x;
+    dx2 = src[3].x - src[2].x;
+    dy1 = src[1].y - src[2].y;
+    dy2 = src[3].y - src[2].y;
+    den = dx1 * dy2 - dx2 * dy1;
+  
+    sq[6] = (px * dy2 - dx2 * py) / den;
+    sq[7] = (dx1 * py - px * dy1) / den;
+    sq[8] = 1;
+    sq[0] = src[1].x - src[0].x + sq[6] * src[1].x;
+    sq[1] = src[3].x - src[0].x + sq[7] * src[3].x;
+    sq[2] = src[0].x;
+    sq[3] = src[1].y - src[0].y + sq[6] * src[1].y;
+    sq[4] = src[3].y - src[0].y + sq[7] * src[3].y;
+    sq[5] = src[0].y;
+  }
+
+  return sq;
+};
+
+CV.isContourConvex = function(contour){
+  var orientation = 0, convex = true,
+      len = contour.length, i = 0, j = 0,
+      cur_pt, prev_pt, dxdy0, dydx0, dx0, dy0, dx, dy;
+
+  prev_pt = contour[len - 1];
+  cur_pt = contour[0];
+
+  dx0 = cur_pt.x - prev_pt.x;
+  dy0 = cur_pt.y - prev_pt.y;
+
+  for (; i < len; ++ i){
+    if (++ j === len) {j = 0;}
+
+    prev_pt = cur_pt;
+    cur_pt = contour[j];
+
+    dx = cur_pt.x - prev_pt.x;
+    dy = cur_pt.y - prev_pt.y;
+    dxdy0 = dx * dy0;
+    dydx0 = dy * dx0;
+
+    orientation |= dydx0 > dxdy0? 1: (dydx0 < dxdy0? 2: 3);
+
+    if (3 === orientation){
+        convex = false;
+        break;
+    }
+
+    dx0 = dx;
+    dy0 = dy;
+  }
+
+  return convex;
+};
+
+CV.perimeter = function(poly){
+  var len = poly.length, i = 0, j = len - 1,
+      p = 0.0, dx, dy;
+
+  for (; i < len; j = i ++){
+    dx = poly[i].x - poly[j].x;
+    dy = poly[i].y - poly[j].y;
+    
+    p += Math.sqrt(dx * dx + dy * dy) ;
+  }
+
+  return p;
+};
+
+CV.minEdgeLength = function(poly){
+  var len = poly.length, i = 0, j = len - 1, 
+      min = Infinity, d, dx, dy;
+
+  for (; i < len; j = i ++){
+    dx = poly[i].x - poly[j].x;
+    dy = poly[i].y - poly[j].y;
+
+    d = dx * dx + dy * dy;
+
+    if (d < min){
+      min = d;
+    }
+  }
+  
+  return Math.sqrt(min);
+};
+
+CV.countNonZero = function(imageSrc, square){
+  var src = imageSrc.data, height = square.height, width = square.width,
+      pos = square.x + (square.y * imageSrc.width),
+      span = imageSrc.width - width,
+      nz = 0, i, j;
+  
+  for (i = 0; i < height; ++ i){
+
+    for (j = 0; j < width; ++ j){
+    
+      if ( 0 !== src[pos ++] ){
+        ++ nz;
+      }
+    }
+    
+    pos += span;
+  }
+
+  return nz;
+};
+
+CV.binaryBorder = function(imageSrc, dst){
+  var src = imageSrc.data, height = imageSrc.height, width = imageSrc.width,
+      posSrc = 0, posDst = 0, i, j;
+
+  for (j = -2; j < width; ++ j){
+    dst[posDst ++] = 0;
+  }
+
+  for (i = 0; i < height; ++ i){
+    dst[posDst ++] = 0;
+    
+    for (j = 0; j < width; ++ j){
+      dst[posDst ++] = (0 === src[posSrc ++]? 0: 1);
+    }
+    
+    dst[posDst ++] = 0;
+  }
+
+  for (j = -2; j < width; ++ j){
+    dst[posDst ++] = 0;
+  }
+  
+  return dst;
+};
+
+</script>
+<script>
+"use strict";
+const canvasOf=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function lighting(image){
+  const w=48,h=Math.max(4,Math.min(96,Math.round(w*image.height/image.width)));
+  const thumb=canvasOf(w*8,h*8),ctx=thumb.getContext("2d");
+  ctx.drawImage(image,0,0,thumb.width,thumb.height);
+  const pixels=ctx.getImageData(0,0,thumb.width,thumb.height).data,field=new Float32Array(w*h),samples=new Uint8Array(64);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+      const k=4*((y*8+j)*thumb.width+x*8+i);
+      samples[j*8+i]=.299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2];
+    }
+    field[y*w+x]=samples.sort()[54];
+  }
+  const smooth=field.map((v,k)=>{
+    const x=k%w,y=Math.floor(k/w);let sum=0,n=0;
+    for(let j=Math.max(0,y-2);j<=Math.min(h-1,y+2);j++)for(let i=Math.max(0,x-2);i<=Math.min(w-1,x+2);i++){sum+=field[j*w+i];n++}
+    return Math.max(25,sum/n);
+  });
+  return {w,h,field:smooth};
+}
+// Map a unit square to the four source corners using a projective transform.
+const A4={portrait:[210,297],landscape:[297,210]};
+function renderScan(image,points,strength,limit,aspect="free"){
+  const [a,b,c,d]=points;
+  const width=Math.max(distance(a,b),distance(c,d)),height=Math.max(distance(a,d),distance(b,c));
+  const paper=A4[aspect],ratio=paper?paper[0]/paper[1]:width/height;
+  const cropWidth=paper?Math.min(width,height*ratio):width;
+  const cropHeight=paper?Math.min(height,width/ratio):height;
+  const scale=Math.min(1,limit/Math.max(cropWidth,cropHeight));
+  const w=Math.max(1,Math.round(cropWidth*scale)),h=Math.max(1,Math.round(cropHeight*scale));
+  const uSpan=cropWidth/width,vSpan=cropHeight/height;
+  const uStart=(1-uSpan)/2,vStart=(1-vSpan)/2;
+  const out=canvasOf(w,h),ctx=out.getContext("2d"),frame=ctx.createImageData(w,h);
+  const ss=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight));
+  const src=canvasOf(Math.max(1,Math.round(image.naturalWidth*ss)),Math.max(1,Math.round(image.naturalHeight*ss)));
+  const sc=src.getContext("2d");sc.fillStyle="white";sc.fillRect(0,0,src.width,src.height);sc.drawImage(image,0,0,src.width,src.height);
+  const data=sc.getImageData(0,0,src.width,src.height).data;
+  const dx=b.x-c.x,ex=d.x-c.x,dy=b.y-c.y,ey=d.y-c.y;
+  const rx=a.x-b.x+c.x-d.x,ry=a.y-b.y+c.y-d.y,det=dx*ey-ex*dy;
+  const g=(rx*ey-ex*ry)/det,k=(dx*ry-rx*dy)/det;
+  const ax=b.x-a.x+g*b.x,bx=d.x-a.x+k*d.x,ay=b.y-a.y+g*b.y,by=d.y-a.y+k*d.y;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const u=uStart+(i+.5)/w*uSpan,v=vStart+(j+.5)/h*vSpan,z=1+g*u+k*v;
+    const x=Math.max(0,Math.min(src.width-1,(ax*u+bx*v+a.x)/z*src.width/image.naturalWidth-.5));
+    const y=Math.max(0,Math.min(src.height-1,(ay*u+by*v+a.y)/z*src.height/image.naturalHeight-.5));
+    const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+    const p=(iy*src.width+ix)*4,q=p+(ix<src.width-1?4:0),step=iy<src.height-1?src.width*4:0,t=(j*w+i)*4;
+    for(let n=0;n<3;n++)frame.data[t+n]=(data[p+n]*(1-fx)+data[q+n]*fx)*(1-fy)+(data[p+step+n]*(1-fx)+data[q+step+n]*fx)*fy;
+    frame.data[t+3]=255;
+  }
+  ctx.putImageData(frame,0,0);src.width=1;
+  if(strength){
+    const bg=lighting(out),mix=strength/100;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const x=Math.max(0,Math.min(bg.w-1,(i+.5)*bg.w/w-.5)),y=Math.max(0,Math.min(bg.h-1,(j+.5)*bg.h/h-.5));
+      const col=Math.floor(x),row=Math.floor(y),p=row*bg.w+col,q=row*bg.w+Math.min(bg.w-1,col+1),s=row<bg.h-1?bg.w:0;
+      const fx=x-col,fy=y-row;
+      const light=(bg.field[p]*(1-fx)+bg.field[q]*fx)*(1-fy)+(bg.field[p+s]*(1-fx)+bg.field[q+s]*fx)*fy;
+      const t=(j*w+i)*4;
+      for(let n=0;n<3;n++){const orig=frame.data[t+n],corrected=Math.min(255,Math.max(0,(orig/light-.10)*292));frame.data[t+n]=orig+(corrected-orig)*mix}
+    }
+    ctx.putImageData(frame,0,0);
+  }
+  return out;
+}
+
+const enc=new TextEncoder();
+function makePdf(images){
+  const chunks=[],offsets=[0];let length=0;
+  function append(data){const bytes=typeof data==="string"?enc.encode(data):data;chunks.push(bytes);length+=bytes.length}
+  function obj(id){offsets[id]=length;append(id+" 0 obj\n")}
+  append("%PDF-1.4\n");obj(1);append("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");obj(2);
+  append("<< /Type /Pages /Count "+images.length+" /Kids ["+images.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] >>\nendobj\n");
+  images.forEach(({bytes,w,h,aspect},i)=>{
+    const id=3+i*3,scale=842/Math.max(w,h),paper=A4[aspect];
+    const pw=(paper?paper[0]*72/25.4:w*scale).toFixed(3),ph=(paper?paper[1]*72/25.4:h*scale).toFixed(3);
+    obj(id);append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Scan "+(id+1)+" 0 R >> >> /Contents "+(id+2)+" 0 R >>\nendobj\n");
+    obj(id+1);append("<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+bytes.length+" >>\nstream\n");append(bytes);append("\nendstream\nendobj\n");
+    const content="q "+pw+" 0 0 "+ph+" 0 0 cm /Scan Do Q\n";obj(id+2);append("<< /Length "+content.length+" >>\nstream\n"+content+"endstream\nendobj\n");
+  });
+  const start=length;append("xref\n0 "+offsets.length+"\n0000000000 65535 f \n");
+  offsets.slice(1).forEach(o=>append(String(o).padStart(10,"0")+" 00000 n \n"));append("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n");return new Blob(chunks,{type:"application/pdf"});
+}
+const crcTable=Uint32Array.from({length:256},(_,v)=>{for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);return v>>>0});
+function makeZip(files){
+  const parts=[],directory=[];let offset=0,size=0;
+  for(const {name,bytes} of files){
+    const n=enc.encode(name);let crc=0xffffffff;for(const b of bytes)crc=(crc>>>8)^crcTable[(crc^b)&255];crc^=0xffffffff;
+    const local=new Uint8Array(30+n.length),central=new Uint8Array(46+n.length);
+    for(const [buf,isCentral] of [[local,false],[central,true]]){
+      const v=new DataView(buf.buffer),s=isCentral?2:0;
+      v.setUint32(0,isCentral?0x02014b50:0x04034b50,true);if(isCentral)v.setUint16(4,20,true);
+      v.setUint16(4+s,20,true);v.setUint16(6+s,0x800,true);v.setUint16(12+s,33,true);
+      v.setUint32(14+s,crc,true);v.setUint32(18+s,bytes.length,true);v.setUint32(22+s,bytes.length,true);v.setUint16(26+s,n.length,true);
+      if(isCentral)v.setUint32(42,offset,true);buf.set(n,isCentral?46:30);
+    }
+    parts.push(local,bytes);directory.push(central);offset+=local.length+bytes.length;size+=central.length;
+    if(offset+size>0xffffffff||files.length>65535)throw Error("ZIP 용량 한도를 초과했습니다.");
+  }
+  const end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);
+  return new Blob([...parts,...directory,end],{type:"application/zip"});
+}
+
+"use strict";
+const $=id=>document.getElementById(id),pages=[],svg=$("svg"),handles=[];
+let index=0,mode="edit",busy=false,timer,drag=null,common=65,sharedAspect="free";
+const current=()=>pages[index],pause=()=>new Promise(r=>setTimeout(r,20));
+function corners(im){return [{x:0,y:0},{x:im.naturalWidth,y:0},{x:im.naturalWidth,y:im.naturalHeight},{x:0,y:im.naturalHeight}]}
+// Detect at reduced resolution, then return points in original image coordinates.
+function detectPaper(image){
+  const scale=Math.min(1,640/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
+  if(Math.min(w,h)<24)return null;
+  const ctx=canvasOf(w,h).getContext("2d");
+  ctx.fillStyle="white";ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
+  const gray=CV.grayscale(ctx.getImageData(0,0,w,h),new CV.Image());
+  const masks=[CV.threshold(gray,new CV.Image(),CV.otsu(gray)),CV.adaptiveThreshold(gray,new CV.Image(),4,5)];
+  let best=null,bestScore=0;
+  for(const mask of masks){
+    for(const contour of CV.findContours(mask,[])){
+      if(contour.length<Math.min(w,h)*.6)continue;
+      const perimeter=CV.perimeter(contour);
+      for(const tolerance of [.012,.025,.04]){
+        const quad=CV.approxPolyDP(contour,tolerance*perimeter);
+        if(quad.length!==4||!CV.isContourConvex(quad)||CV.minEdgeLength(quad)<Math.min(w,h)*.11)continue;
+        const area=quad.reduce((sum,a,i)=>{const b=quad[(i+1)%4];return sum+a.x*b.y-b.x*a.y},0)/2;
+        const fraction=Math.abs(area)/(w*h);
+        if(fraction<.075||fraction>.99)continue;
+        if(area<0)quad.reverse();
+        // Sample across all four edges. A frame or a shadow alone gives weak support.
+        let supported=0,totalEdge=0;
+        for(let i=0;i<4;i++){
+          const a=quad[i],b=quad[(i+1)%4],len=distance(a,b),nx=(a.y-b.y)/len,ny=(b.x-a.x)/len;
+          let sum=0,n=0;
+          for(let j=1;j<=12;j++){
+            const t=j/13,x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y);
+            const xi=Math.round(x+4*nx),yi=Math.round(y+4*ny),xo=Math.round(x-4*nx),yo=Math.round(y-4*ny);
+            if(Math.min(xi,xo,yi,yo)<0||Math.max(xi,xo)>=w||Math.max(yi,yo)>=h)continue;
+            sum+=gray.data[yi*w+xi]-gray.data[yo*w+xo];n++;
+          }
+          const contrast=n?sum/n:0;if(contrast>8)supported++;
+          totalEdge+=Math.max(0,Math.min(64,contrast));
+        }
+        if(supported<3)continue;
+        const score=fraction*(.5+totalEdge/256);
+        if(score>bestScore){
+          const start=quad.reduce((k,q,i)=>q.x+q.y<quad[k].x+quad[k].y?i:k,0);
+          best=quad.map((_,i)=>{const q=quad[(start+i)%4];return {x:(q.x+.5)*image.naturalWidth/w,y:(q.y+.5)*image.naturalHeight/h}});
+          bestScore=score;
+        }
+        break;
+      }
+    }
+  }
+  return best && insetPaper(best);
+}
+// Shift each side along its inward unit normal and intersect adjacent shifted sides.
+function insetPaper(points){
+  const normals=points.map((a,i)=>{
+    const b=points[(i+1)%4],length=distance(a,b);
+    return {x:(a.y-b.y)/length,y:(b.x-a.x)/length};
+  });
+  for(let margin=10;margin>=.25;margin/=2){
+    const inset=points.map((p,i)=>{
+      const a=normals[(i+3)%4],b=normals[i],factor=margin/(1+a.x*b.x+a.y*b.y);
+      return {x:p.x+factor*(a.x+b.x),y:p.y+factor*(a.y+b.y)};
+    });
+    // A short side may disappear on a very small or sharply tapered page.
+    if(inset.every((a,i)=>{
+      const b=inset[(i+1)%4],n=normals[i];
+      return (b.x-a.x)*n.y-(b.y-a.y)*n.x>=1;
+    }))return inset;
+  }
+  return points;
+}
+function constrainPoint(i,x,y){
+  const page=current(),im=page.image,next=page.points.slice();
+  next[i]={x:Math.max(0,Math.min(im.naturalWidth,x)),y:Math.max(0,Math.min(im.naturalHeight,y))};
+  if(next.every((a,j)=>{const b=next[(j+1)%4],c=next[(j+2)%4];return (b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)>.01})){page.points=next;page.edited=true;drawPoints();$("guide").textContent="점을 끌거나 방향키로 조정하세요."}
+}
+function drawLoupe(matrix){
+  const page=current(),lens=$("loupe");
+  lens.hidden=!matrix||page.activeCorner===undefined;
+  if(lens.hidden)return;
+  const point=page.points[page.activeCorner],stage=$("stage").getBoundingClientRect();
+  const diameter=lens.clientWidth,span=diameter/(4*matrix.a);
+  $("loupeView").setAttribute("viewBox",[point.x-span/2,point.y-span/2,span,span].join(" "));
+  const screen=new DOMPoint(point.x,point.y).matrixTransform(matrix);
+  lens.classList.toggle("left",screen.x>stage.right-12-lens.offsetWidth-15 && screen.y>stage.bottom-12-lens.offsetHeight-15);
+}
+function drawPoints(){
+  if(!current()||svg.hasAttribute("hidden"))return;
+  const pts=current().points,ctm=svg.getScreenCTM();
+  drawLoupe(ctm);
+  $("outline").setAttribute("points",pts.map(p=>p.x+","+p.y).join(" "));
+  handles.forEach((el,i)=>{el.setAttribute("cx",pts[i].x);el.setAttribute("cy",pts[i].y);el.setAttribute("r",9/(ctm?.a||1))});
+}
+["왼쪽 위","오른쪽 위","오른쪽 아래","왼쪽 아래"].forEach((label,i)=>{
+  const el=document.createElementNS(svg.namespaceURI,"circle");el.setAttribute("class","handle");el.setAttribute("tabindex","0");el.setAttribute("aria-label",label+" 꼭짓점");svg.append(el);handles.push(el);
+  el.onfocus=()=>{current().activeCorner=i;drawPoints()};
+  el.onpointerdown=e=>{if(busy||drag)return;e.preventDefault();el.focus();el.setPointerCapture(e.pointerId);drag={i,id:e.pointerId}};
+  el.onpointermove=e=>{if(drag?.id!==e.pointerId||drag.i!==i)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());constrainPoint(i,p.x,p.y)};
+  el.onlostpointercapture=()=>drag=null;
+  el.onkeydown=e=>{const step=e.shiftKey?10:1,dir={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];if(!dir||busy)return;e.preventDefault();const p=current().points[i];constrainPoint(i,p.x+dir[0],p.y+dir[1])};
+});
+new ResizeObserver(drawPoints).observe($("stage"));
+let draggedPage=null;
+function list(){
+  $("orderHint").hidden=pages.length<2;
+  $("pages").replaceChildren(...pages.map((p,i)=>{
+    const btn=document.createElement("button"),img=new Image(),span=document.createElement("span");btn.className="page";btn.setAttribute("aria-current",String(i===index));img.src=p.thumb;img.alt="";span.textContent=(i+1)+". "+p.name;btn.title=p.name+" · 끌어서 순서 변경";btn.draggable=true;img.draggable=false;btn.append(img,span);
+    btn.ondragstart=e=>{
+      if(busy){e.preventDefault();return}
+      draggedPage=p;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",p.name);btn.classList.add("dragging");
+    };
+    btn.ondragover=e=>{if(!draggedPage||busy)return;e.preventDefault();e.dataTransfer.dropEffect="move";if(draggedPage!==p)btn.classList.add("drag-target")};
+    btn.ondragleave=e=>{if(!btn.contains(e.relatedTarget))btn.classList.remove("drag-target")};
+    btn.ondragend=()=>{draggedPage=null;$("pages").querySelectorAll(".page").forEach(row=>row.classList.remove("drag-target","dragging"))};
+    btn.ondrop=e=>{
+      if(!draggedPage||busy)return;e.preventDefault();e.stopPropagation();
+      const from=pages.indexOf(draggedPage),to=pages.indexOf(p);
+      pages.splice(from,1);pages.splice(to,0,draggedPage);index=to;draggedPage=null;display();
+    };
+    btn.onclick=()=>{if(!busy){index=i;display()}};
+    const row=document.createElement("div"),remove=document.createElement("button");
+    row.className="page-row";remove.className="remove-page";remove.textContent="×";remove.title="목록에서 삭제";
+    remove.setAttribute("aria-label",(i+1)+"페이지 "+p.name+" 삭제");
+    remove.onclick=()=>{
+      if(busy)return;
+      const selected=current();pages.splice(i,1);URL.revokeObjectURL(p.url);
+      index=selected===p?Math.max(0,Math.min(i,pages.length-1)):pages.indexOf(selected);
+      display();$("status").textContent=p.name+" · 목록에서 삭제했습니다.";
+      ($("pages").querySelector('[aria-current="true"]')||$("add")).focus();
+    };
+    row.append(btn,remove);return row;
+  }));$("count").textContent=pages.length+"장";
+}
+function preview(){
+  clearTimeout(timer);if(mode!=="preview"||!current())return;
+  timer=setTimeout(()=>{try{const c=renderScan(current().image,current().points,current().strength,1000,current().aspect),target=$("result");target.width=c.width;target.height=c.height;target.getContext("2d").drawImage(c,0,0)}catch(e){$("status").textContent="미리보기 실패 · "+e.message}},40);
+}
+function display(){
+  clearTimeout(timer);const p=current();list();$("empty").hidden=!!p;svg.toggleAttribute("hidden",!p||mode!=="edit");$("result").hidden=!p||mode!=="preview";
+  $("edit").classList.toggle("active",mode==="edit");$("preview").classList.toggle("active",mode==="preview");
+  $("save").disabled=!p||busy;$("edit").disabled=$("preview").disabled=!p||busy;$("reset").hidden=svg.hasAttribute("hidden");
+  $("title").textContent=p?(index+1)+"페이지":"편집 화면";$("guide").textContent=p?(mode==="edit"?((p.edited?"":p.detected?"종이 영역을 자동으로 지정했습니다. ":"종이 윤곽이 불분명해 전체 이미지를 선택했습니다. ")+"점을 끌거나 방향키로 조정하세요."):"원근과 색감 보정을 적용한 결과입니다."):"";
+  $("aspectSync").disabled=!p||busy;$("aspect").disabled=!p||busy;$("aspect").value=p?.aspect??($("aspectSync").checked?sharedAspect:"free");
+  $("strength").value=p?.strength??common;$("value").textContent=$("strength").value+"%";
+  $("loupe").hidden=true;
+  if(!p)return;
+  const w=p.image.naturalWidth,h=p.image.naturalHeight,pad=Math.max(w,h)*.062;
+  svg.setAttribute("viewBox",[-pad,-pad,w+2*pad,h+2*pad].join(" "));for(const source of [$("source"),$("loupePhoto")]){source.setAttribute("href",p.url);source.setAttribute("width",w);source.setAttribute("height",h)}
+  drawPoints();preview();
+}
+function lock(state){busy=state;document.querySelector("main").inert=state;$("save").disabled=state||!current()}
+async function addFiles(files){
+  if(busy||!files.length)return;lock(true);const first=pages.length,failed=[];
+  try{for(const file of files){
+    const url=URL.createObjectURL(file),image=new Image();image.src=url;
+    try{await image.decode();const scale=Math.min(1,96/Math.max(image.naturalWidth,image.naturalHeight)),t=canvasOf(Math.max(1,Math.round(image.naturalWidth*scale)),Math.max(1,Math.round(image.naturalHeight*scale)));t.getContext("2d").drawImage(image,0,0,t.width,t.height);
+      $("status").textContent=file.name+" · 종이 영역 찾는 중…";await pause();
+      const detected=detectPaper(image);
+      pages.push({image,url,name:file.name,thumb:t.toDataURL(),points:detected||corners(image),detected:!!detected,aspect:$("aspectSync").checked?sharedAspect:"free",strength:common});
+    }catch{URL.revokeObjectURL(url);failed.push(file.name)}
+  }if(first<pages.length){index=first;mode="edit"}
+  }finally{lock(false);display();$("status").textContent=failed.length?"열 수 없는 이미지 · "+failed.join(", "):""}
+}
+$("choose").onclick=$("add").onclick=()=>$("files").click();
+$("files").onchange=e=>{const files=Array.from(e.target.files);e.target.value="";addFiles(files)};
+window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();addFiles(Array.from(e.dataTransfer.files))};
+$("edit").onclick=()=>{mode="edit";display()};$("preview").onclick=()=>{mode="preview";display()};
+$("reset").onclick=()=>{current().points=corners(current().image);current().edited=true;display()};
+function applySharedAspect(value){
+  sharedAspect=value;
+  for(const page of pages)page.aspect=value;
+}
+$("aspectSync").onchange=e=>{
+  if(e.target.checked)applySharedAspect(current().aspect);
+};
+$("aspect").onchange=e=>{
+  if($("aspectSync").checked)applySharedAspect(e.target.value);
+  else current().aspect=e.target.value;
+  mode="preview";display();
+};
+$("strength").oninput=e=>{const value=Number(e.target.value);if($("sync").checked){common=value;pages.forEach(p=>p.strength=value)}else if(current())current().strength=value;else common=value;
+  $("value").textContent=value+"%";if(current()&&mode==="edit"){mode="preview";display()}else preview()};
+$("sync").onchange=e=>{if(e.target.checked){common=Number($("strength").value);pages.forEach(p=>p.strength=common)}};
+$("format").onchange=()=>{$("formatHint").textContent=$("format").value==="pdf"?"목록 순서대로 한 PDF에 저장합니다.":"한 장은 PNG로, 여러 장은 개별 PNG를 담은 ZIP으로 저장합니다."};
+function zipName(date){
+  const pad=n=>String(n).padStart(2,"0");
+  return "PaperScan_"+date.getFullYear()+pad(date.getMonth()+1)+pad(date.getDate())+"_"+pad(date.getHours())+pad(date.getMinutes())+".zip";
+}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("save").onclick=async()=>{
+  if(busy||!current())return;lock(true);const pdf=$("format").value==="pdf",files=[];
+  try{
+    for(const [i,p] of pages.entries()){
+      $("status").textContent=(i+1)+" / "+pages.length+"페이지 변환 중…";await pause();
+      const c=renderScan(p.image,p.points,p.strength,4096,p.aspect),w=c.width,h=c.height;
+      const blob=await new Promise(resolve=>c.toBlob(resolve,pdf?"image/jpeg":"image/png",.95));if(!blob)throw Error("이미지를 변환할 수 없습니다.");c.width=1;
+      const bytes=new Uint8Array(await blob.arrayBuffer()),name=String(i+1).padStart(3,"0")+"-"+p.name.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"_")+".png";files.push({name,bytes,w,h,aspect:p.aspect});
+    }
+    if(pdf)download(makePdf(files),"스캔.pdf");else if(files.length===1)download(new Blob([files[0].bytes],{type:"image/png"}),files[0].name);else download(makeZip(files),zipName(new Date()));
+    $("status").textContent=pages.length+"페이지 다운로드를 시작했습니다.";
+  }catch(e){$("status").textContent="저장 실패 · "+e.message}finally{lock(false)}
+};
+$("format").onchange();display();
+
+</script></html>
+
