@@ -68,9 +68,16 @@ output,.status{color:#bae6fd}.line{border-color:var(--panel-border)}
 .loupe .reticle{stroke:#075985}
 .page.drag-target,:focus-visible{outline-color:var(--accent)}
 .remove-page:hover,.remove-page:focus-visible{background:#42232f;color:#fecaca}
-</style><main><h1>문서 스캔 편집기</h1><div class="layout">
+.doc-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.doc-heading h1{margin:0 auto 0 0}
+#docName{width:min(380px,100%);min-width:0;flex:1 1 210px;max-width:420px;background:#0f172a;color:var(--text);border:1px solid #475569;border-radius:10px;font:inherit;padding:9px 12px}
+.editor-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-left:auto}
+#rotate{padding:7px 11px;font-size:13px;border-radius:8px;white-space:nowrap}
+.tabs{flex-wrap:wrap}
+@media(max-width:650px){.doc-heading h1{width:100%}.doc-heading{gap:6px}}
+</style><main><div class="doc-heading"><h1>문서 스캔 편집기</h1><label for="docName">파일명</label><input id="docName" maxlength="72" required placeholder="파일명 입력 (필수)" /></div><div class="layout">
 <aside class="panel"><div class="panelhead"><h2>페이지 목록</h2><span class="count" id="count">0장</span></div><button class="add" id="add">＋ 이미지 추가</button><input id="files" type="file" accept="image/*" multiple hidden><p class="hint" id="orderHint" hidden>페이지를 끌어 순서를 바꾸세요.</p><div id="pages" class="pages"></div></aside>
-<section class="panel"><div class="toolbar"><h2 id="title">편집 화면</h2><div class="tabs"><button id="edit" class="active">영역 지정</button><button id="preview">스캔 미리보기</button></div></div><div class="stage" id="stage"><div class="empty" id="empty"><span class="paper" aria-hidden="true">≡</span><b>스캔할 사진을 추가하세요</b><p class="hint">여기에 여러 장을 끌어다 놓을 수 있습니다.</p><p><button class="primary" id="choose">이미지 선택</button></p></div><svg id="svg" hidden aria-label="문서 영역 편집"><image id="source"/><polygon id="outline" fill="#76cc8e" fill-opacity=".12" stroke="#176040" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div id="loupe" class="loupe" hidden aria-hidden="true"><svg id="loupeView"><image id="loupePhoto"/></svg><svg class="reticle" viewBox="0 0 100 100"><path d="M50 35v12m0 6v12M35 50h12m6 0h12"/></svg></div><canvas id="result" hidden></canvas></div><div class="foot"><p class="hint" id="guide"></p><button id="reset" class="reset" hidden>영역 초기화</button></div></section>
+<section class="panel"><div class="toolbar"><h2 id="title">편집 화면</h2><div class="editor-controls"><button id="rotate" title="현재 페이지를 시계 방향으로 90° 회전">↻ 90° 회전</button><div class="tabs"><button id="edit" class="active">영역 지정</button><button id="preview">스캔 미리보기</button></div></div></div><div class="stage" id="stage"><div class="empty" id="empty"><span class="paper" aria-hidden="true">≡</span><b>스캔할 사진을 추가하세요</b><p class="hint">여기에 여러 장을 끌어다 놓을 수 있습니다.</p><p><button class="primary" id="choose">이미지 선택</button></p></div><svg id="svg" hidden aria-label="문서 영역 편집"><image id="source"/><polygon id="outline" fill="#76cc8e" fill-opacity=".12" stroke="#176040" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div id="loupe" class="loupe" hidden aria-hidden="true"><svg id="loupeView"><image id="loupePhoto"/></svg><svg class="reticle" viewBox="0 0 100 100"><path d="M50 35v12m0 6v12M35 50h12m6 0h12"/></svg></div><canvas id="result" hidden></canvas></div><div class="foot"><p class="hint" id="guide"></p><button id="reset" class="reset" hidden>영역 초기화</button></div></section>
 <aside class="panel settings"><h2>크롭</h2><label for="aspect">현재 페이지 비율</label><select id="aspect" disabled><option value="free">지정 영역 그대로</option><option value="portrait">A4 세로 (210 × 297)</option><option value="landscape">A4 가로 (297 × 210)</option></select><label><input type="checkbox" id="aspectSync"> 모든 페이지에 같은 비율</label><hr class="line"><h2>색감 보정</h2><label for="strength" class="row">보정 강도　<output id="value">65%</output></label><input id="strength" type="range" min="0" max="100" value="65"><div class="row"><small>원본</small><small>밝은 스캔</small></div><label><input type="checkbox" id="sync" checked> 모든 페이지에 같은 보정</label><hr class="line"><h2>저장</h2><label for="format">파일 형식</label><select id="format"><option value="pdf">PDF · 한 문서로 묶기</option><option value="png">PNG · 페이지별 이미지</option></select><p class="hint" id="formatHint"></p><button id="save" class="primary save" disabled>전체 페이지 저장</button><p class="status" id="status" role="status"></p></aside></div></main>
 <script>
 // js-aruco · https://github.com/jcmellado/js-aruco/blob/master/src/cv.js
@@ -837,7 +844,13 @@ function lighting(image){
 }
 // Map a unit square to the four source corners using a projective transform.
 const A4={portrait:[210,297],landscape:[297,210]};
-function renderScan(image,points,strength,limit,aspect="free"){
+function pageSize({image,turns}){
+  const w=image.naturalWidth,h=image.naturalHeight;
+  return turns%2?{w:h,h:w}:{w,h};
+}
+function renderScan(page,limit){
+  const {image,points,strength,aspect,turns}=page;
+  const {w:sourceWidth,h:sourceHeight}=pageSize(page);
   const [a,b,c,d]=points;
   const width=Math.max(distance(a,b),distance(c,d)),height=Math.max(distance(a,d),distance(b,c));
   const paper=A4[aspect],ratio=paper?paper[0]/paper[1]:width/height;
@@ -848,9 +861,13 @@ function renderScan(image,points,strength,limit,aspect="free"){
   const uSpan=cropWidth/width,vSpan=cropHeight/height;
   const uStart=(1-uSpan)/2,vStart=(1-vSpan)/2;
   const out=canvasOf(w,h),ctx=out.getContext("2d"),frame=ctx.createImageData(w,h);
-  const ss=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight));
-  const src=canvasOf(Math.max(1,Math.round(image.naturalWidth*ss)),Math.max(1,Math.round(image.naturalHeight*ss)));
-  const sc=src.getContext("2d");sc.fillStyle="white";sc.fillRect(0,0,src.width,src.height);sc.drawImage(image,0,0,src.width,src.height);
+  const ss=Math.min(1,limit/Math.max(sourceWidth,sourceHeight));
+  const src=canvasOf(Math.max(1,Math.round(sourceWidth*ss)),Math.max(1,Math.round(sourceHeight*ss)));
+  const sc=src.getContext("2d");sc.fillStyle="white";sc.fillRect(0,0,src.width,src.height);
+  sc.translate(src.width/2,src.height/2);
+  sc.rotate(turns*Math.PI/2);
+  const dw=turns%2?src.height:src.width,dh=turns%2?src.width:src.height;
+  sc.drawImage(image,-dw/2,-dh/2,dw,dh);
   const data=sc.getImageData(0,0,src.width,src.height).data;
   const dx=b.x-c.x,ex=d.x-c.x,dy=b.y-c.y,ey=d.y-c.y;
   const rx=a.x-b.x+c.x-d.x,ry=a.y-b.y+c.y-d.y,det=dx*ey-ex*dy;
@@ -858,8 +875,8 @@ function renderScan(image,points,strength,limit,aspect="free"){
   const ax=b.x-a.x+g*b.x,bx=d.x-a.x+k*d.x,ay=b.y-a.y+g*b.y,by=d.y-a.y+k*d.y;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const u=uStart+(i+.5)/w*uSpan,v=vStart+(j+.5)/h*vSpan,z=1+g*u+k*v;
-    const x=Math.max(0,Math.min(src.width-1,(ax*u+bx*v+a.x)/z*src.width/image.naturalWidth-.5));
-    const y=Math.max(0,Math.min(src.height-1,(ay*u+by*v+a.y)/z*src.height/image.naturalHeight-.5));
+    const x=Math.max(0,Math.min(src.width-1,(ax*u+bx*v+a.x)/z*src.width/sourceWidth-.5));
+    const y=Math.max(0,Math.min(src.height-1,(ay*u+by*v+a.y)/z*src.height/sourceHeight-.5));
     const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
     const p=(iy*src.width+ix)*4,q=p+(ix<src.width-1?4:0),step=iy<src.height-1?src.width*4:0,t=(j*w+i)*4;
     for(let n=0;n<3;n++)frame.data[t+n]=(data[p+n]*(1-fx)+data[q+n]*fx)*(1-fy)+(data[p+step+n]*(1-fx)+data[q+step+n]*fx)*fy;
@@ -991,8 +1008,8 @@ function insetPaper(points){
   return points;
 }
 function constrainPoint(i,x,y){
-  const page=current(),im=page.image,next=page.points.slice();
-  next[i]={x:Math.max(0,Math.min(im.naturalWidth,x)),y:Math.max(0,Math.min(im.naturalHeight,y))};
+  const page=current(),{w,h}=pageSize(page),next=page.points.slice();
+  next[i]={x:Math.max(0,Math.min(w,x)),y:Math.max(0,Math.min(h,y))};
   if(next.every((a,j)=>{const b=next[(j+1)%4],c=next[(j+2)%4];return (b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)>.01})){page.points=next;page.edited=true;drawPoints();$("guide").textContent="점을 끌거나 방향키로 조정하세요."}
 }
 function drawLoupe(matrix){
@@ -1025,7 +1042,7 @@ let draggedPage=null;
 function list(){
   $("orderHint").hidden=pages.length<2;
   $("pages").replaceChildren(...pages.map((p,i)=>{
-    const btn=document.createElement("button"),img=new Image(),span=document.createElement("span");btn.className="page";btn.setAttribute("aria-current",String(i===index));img.src=p.thumb;img.alt="";span.textContent=(i+1)+". "+p.name;btn.title=p.name+" · 끌어서 순서 변경";btn.draggable=true;img.draggable=false;btn.append(img,span);
+    const btn=document.createElement("button"),img=new Image(),span=document.createElement("span");btn.className="page";btn.setAttribute("aria-current",String(i===index));img.src=p.thumb;img.style.transform="rotate("+p.turns*90+"deg)";img.alt="";span.textContent=(i+1)+". "+p.name;btn.title=p.name+" · 끌어서 순서 변경";btn.draggable=true;img.draggable=false;btn.append(img,span);
     btn.ondragstart=e=>{
       if(busy){e.preventDefault();return}
       draggedPage=p;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",p.name);btn.classList.add("dragging");
@@ -1054,19 +1071,22 @@ function list(){
 }
 function preview(){
   clearTimeout(timer);if(mode!=="preview"||!current())return;
-  timer=setTimeout(()=>{try{const c=renderScan(current().image,current().points,current().strength,1000,current().aspect),target=$("result");target.width=c.width;target.height=c.height;target.getContext("2d").drawImage(c,0,0)}catch(e){$("status").textContent="미리보기 실패 · "+e.message}},40);
+  timer=setTimeout(()=>{try{const c=renderScan(current(),1000),target=$("result");target.width=c.width;target.height=c.height;target.getContext("2d").drawImage(c,0,0)}catch(e){$("status").textContent="미리보기 실패 · "+e.message}},40);
 }
 function display(){
   clearTimeout(timer);const p=current();list();$("empty").hidden=!!p;svg.toggleAttribute("hidden",!p||mode!=="edit");$("result").hidden=!p||mode!=="preview";
   $("edit").classList.toggle("active",mode==="edit");$("preview").classList.toggle("active",mode==="preview");
   $("save").disabled=!p||busy;$("edit").disabled=$("preview").disabled=!p||busy;$("reset").hidden=svg.hasAttribute("hidden");
   $("title").textContent=p?(index+1)+"페이지":"편집 화면";$("guide").textContent=p?(mode==="edit"?((p.edited?"":p.detected?"종이 영역을 자동으로 지정했습니다. ":"종이 윤곽이 불분명해 전체 이미지를 선택했습니다. ")+"점을 끌거나 방향키로 조정하세요."):"원근과 색감 보정을 적용한 결과입니다."):"";
+  $("rotate").disabled=!p||busy;
   $("aspectSync").disabled=!p||busy;$("aspect").disabled=!p||busy;$("aspect").value=p?.aspect??($("aspectSync").checked?sharedAspect:"free");
   $("strength").value=p?.strength??common;$("value").textContent=$("strength").value+"%";
   $("loupe").hidden=true;
   if(!p)return;
-  const w=p.image.naturalWidth,h=p.image.naturalHeight,pad=Math.max(w,h)*.062;
-  svg.setAttribute("viewBox",[-pad,-pad,w+2*pad,h+2*pad].join(" "));for(const source of [$("source"),$("loupePhoto")]){source.setAttribute("href",p.url);source.setAttribute("width",w);source.setAttribute("height",h)}
+  const {w,h}=pageSize(p),pad=Math.max(w,h)*.062;
+  svg.setAttribute("viewBox",[-pad,-pad,w+2*pad,h+2*pad].join(" "));for(const source of [$("source"),$("loupePhoto")]){source.setAttribute("href",p.url);source.setAttribute("width",p.image.naturalWidth);
+    source.setAttribute("height",p.image.naturalHeight);
+    source.setAttribute("transform","translate("+w/2+" "+h/2+") rotate("+p.turns*90+") translate("+(-p.image.naturalWidth/2)+" "+(-p.image.naturalHeight/2)+")");}
   drawPoints();preview();
 }
 function lock(state){busy=state;document.querySelector("main").inert=state;$("save").disabled=state||!current()}
@@ -1077,7 +1097,7 @@ async function addFiles(files){
     try{await image.decode();const scale=Math.min(1,96/Math.max(image.naturalWidth,image.naturalHeight)),t=canvasOf(Math.max(1,Math.round(image.naturalWidth*scale)),Math.max(1,Math.round(image.naturalHeight*scale)));t.getContext("2d").drawImage(image,0,0,t.width,t.height);
       $("status").textContent=file.name+" · 종이 영역 찾는 중…";await pause();
       const detected=detectPaper(image);
-      pages.push({image,url,name:file.name,thumb:t.toDataURL(),points:detected||corners(image),detected:!!detected,aspect:$("aspectSync").checked?sharedAspect:"free",strength:common});
+      pages.push({image,url,turns:0,name:file.name,thumb:t.toDataURL(),points:detected||corners(image),detected:!!detected,aspect:$("aspectSync").checked?sharedAspect:"free",strength:common});
     }catch{URL.revokeObjectURL(url);failed.push(file.name)}
   }if(first<pages.length){index=first;mode="edit"}
   }finally{lock(false);display();$("status").textContent=failed.length?"열 수 없는 이미지 · "+failed.join(", "):""}
@@ -1086,7 +1106,16 @@ $("choose").onclick=$("add").onclick=()=>$("files").click();
 $("files").onchange=e=>{const files=Array.from(e.target.files);e.target.value="";addFiles(files)};
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();addFiles(Array.from(e.dataTransfer.files))};
 $("edit").onclick=()=>{mode="edit";display()};$("preview").onclick=()=>{mode="preview";display()};
-$("reset").onclick=()=>{current().points=corners(current().image);current().edited=true;display()};
+$("rotate").onclick=()=>{
+  const page=current(),{h}=pageSize(page);
+  const rotated=page.points.map(point=>({x:h-point.y,y:point.x}));
+  rotated.unshift(rotated.pop());
+  page.points=rotated;
+  page.turns=(page.turns+1)%4;
+  if(page.activeCorner!==undefined)page.activeCorner=(page.activeCorner+1)%4;
+  display();
+};
+$("reset").onclick=()=>{const {w,h}=pageSize(current());current().points=corners({naturalWidth:w,naturalHeight:h});current().edited=true;display()};
 function applySharedAspect(value){
   sharedAspect=value;
   for(const page of pages)page.aspect=value;
@@ -1103,21 +1132,35 @@ $("strength").oninput=e=>{const value=Number(e.target.value);if($("sync").checke
   $("value").textContent=value+"%";if(current()&&mode==="edit"){mode="preview";display()}else preview()};
 $("sync").onchange=e=>{if(e.target.checked){common=Number($("strength").value);pages.forEach(p=>p.strength=common)}};
 $("format").onchange=()=>{$("formatHint").textContent=$("format").value==="pdf"?"목록 순서대로 한 PDF에 저장합니다.":"한 장은 PNG로, 여러 장은 개별 PNG를 담은 ZIP으로 저장합니다."};
-function zipName(date){
-  const pad=n=>String(n).padStart(2,"0");
-  return "PaperScan_"+date.getFullYear()+pad(date.getMonth()+1)+pad(date.getDate())+"_"+pad(date.getHours())+pad(date.getMinutes())+".zip";
+$("docName").oninput=()=> $("docName").setCustomValidity("");
+function documentName(){
+  const title=$("docName").value.trim().replace(/\.(pdf|png|zip)$/i,"")
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]+$/,"");
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(title)?"_"+title:title;
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $("save").onclick=async()=>{
-  if(busy||!current())return;lock(true);const pdf=$("format").value==="pdf",files=[];
+  if(busy||!current())return;
+  const title=documentName();
+  const input=$("docName");
+  input.setCustomValidity(title?"":"파일명을 입력해 주세요.");
+  if(!title){
+    input.focus();
+    input.reportValidity();
+    return;
+  }
+  lock(true);
+  const pdf=$("format").value==="pdf",files=[];
   try{
     for(const [i,p] of pages.entries()){
       $("status").textContent=(i+1)+" / "+pages.length+"페이지 변환 중…";await pause();
-      const c=renderScan(p.image,p.points,p.strength,4096,p.aspect),w=c.width,h=c.height;
+      const c=renderScan(p,4096),w=c.width,h=c.height;
       const blob=await new Promise(resolve=>c.toBlob(resolve,pdf?"image/jpeg":"image/png",.95));if(!blob)throw Error("이미지를 변환할 수 없습니다.");c.width=1;
-      const bytes=new Uint8Array(await blob.arrayBuffer()),name=String(i+1).padStart(3,"0")+"-"+p.name.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"_")+".png";files.push({name,bytes,w,h,aspect:p.aspect});
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      const name=title+"-"+(i+1)+".png";
+      files.push({name,bytes,w,h,aspect:p.aspect});
     }
-    if(pdf)download(makePdf(files),"스캔.pdf");else if(files.length===1)download(new Blob([files[0].bytes],{type:"image/png"}),files[0].name);else download(makeZip(files),zipName(new Date()));
+    if(pdf)download(makePdf(files),title+".pdf");else if(files.length===1)download(new Blob([files[0].bytes],{type:"image/png"}),files[0].name);else download(makeZip(files),title+".zip");
     $("status").textContent=pages.length+"페이지 다운로드를 시작했습니다.";
   }catch(e){$("status").textContent="저장 실패 · "+e.message}finally{lock(false)}
 };
