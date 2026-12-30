@@ -75,10 +75,26 @@ output,.status{color:#bae6fd}.line{border-color:var(--panel-border)}
 #rotate{padding:7px 11px;font-size:13px;border-radius:8px;white-space:nowrap}
 .tabs{flex-wrap:wrap}
 @media(max-width:650px){.doc-heading h1{width:100%}.doc-heading{gap:6px}}
+#marginColor{width:38px;height:32px;padding:2px;background:transparent;border:1px solid #64748b;border-radius:7px;cursor:pointer}
+#pickColor{padding:6px 9px;font-size:13px}
+#pickColor[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#result.sampling{cursor:crosshair}
+.settings .size-label{display:flex;justify-content:space-between;align-items:center}
+.settings .margin-row{flex-wrap:wrap}
+.settings .margin-row label{margin:0;font-size:13px}
+.settings .line{margin:16px 0}
 </style><main><div class="doc-heading"><h1>문서 스캔 편집기</h1><label for="docName">파일명</label><input id="docName" maxlength="72" required placeholder="파일명 입력 (필수)" /></div><div class="layout">
 <aside class="panel"><div class="panelhead"><h2>페이지 목록</h2><span class="count" id="count">0장</span></div><button class="add" id="add">＋ 이미지 추가</button><input id="files" type="file" accept="image/*" multiple hidden><p class="hint" id="orderHint" hidden>페이지를 끌어 순서를 바꾸세요.</p><div id="pages" class="pages"></div></aside>
 <section class="panel"><div class="toolbar"><h2 id="title">편집 화면</h2><div class="editor-controls"><button id="rotate" title="현재 페이지를 시계 방향으로 90° 회전">↻ 90° 회전</button><div class="tabs"><button id="edit" class="active">영역 지정</button><button id="preview">스캔 미리보기</button></div></div></div><div class="stage" id="stage"><div class="empty" id="empty"><span class="paper" aria-hidden="true">≡</span><b>스캔할 사진을 추가하세요</b><p class="hint">여기에 여러 장을 끌어다 놓을 수 있습니다.</p><p><button class="primary" id="choose">이미지 선택</button></p></div><svg id="svg" hidden aria-label="문서 영역 편집"><image id="source"/><polygon id="outline" fill="#76cc8e" fill-opacity=".12" stroke="#176040" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div id="loupe" class="loupe" hidden aria-hidden="true"><svg id="loupeView"><image id="loupePhoto"/></svg><svg class="reticle" viewBox="0 0 100 100"><path d="M50 35v12m0 6v12M35 50h12m6 0h12"/></svg></div><canvas id="result" hidden></canvas></div><div class="foot"><p class="hint" id="guide"></p><button id="reset" class="reset" hidden>영역 초기화</button></div></section>
-<aside class="panel settings"><h2>크롭</h2><label for="aspect">현재 페이지 비율</label><select id="aspect" disabled><option value="free">지정 영역 그대로</option><option value="portrait">A4 세로 (210 × 297)</option><option value="landscape">A4 가로 (297 × 210)</option></select><label><input type="checkbox" id="aspectSync"> 모든 페이지에 같은 비율</label><hr class="line"><h2>색감 보정</h2><label for="strength" class="row">보정 강도　<output id="value">65%</output></label><input id="strength" type="range" min="0" max="100" value="65"><div class="row"><small>원본</small><small>밝은 스캔</small></div><label><input type="checkbox" id="sync" checked> 모든 페이지에 같은 보정</label><hr class="line"><h2>저장</h2><label for="format">파일 형식</label><select id="format"><option value="pdf">PDF · 한 문서로 묶기</option><option value="png">PNG · 페이지별 이미지</option></select><p class="hint" id="formatHint"></p><button id="save" class="primary save" disabled>전체 페이지 저장</button><p class="status" id="status" role="status"></p></aside></div></main>
+<aside class="panel settings"><h2>크롭</h2><label for="aspect">현재 페이지 비율</label><select id="aspect" disabled><option value="free">지정 영역 그대로</option><option value="portrait">A4 세로 (210 × 297)</option><option value="landscape">A4 가로 (297 × 210)</option></select><label><input type="checkbox" id="aspectSync"> 모든 페이지에 같은 비율</label>
+<label class="size-label" for="contentSize">이미지 크기 <output id="sizeValue" for="contentSize">100%</output></label>
+<input type="range" id="contentSize" min="1" max="100" step="1" value="100">
+<div class="row margin-row">
+  <label for="marginColor">여백 색</label>
+  <input id="marginColor" type="color" value="#ffffff">
+  <button id="pickColor" aria-pressed="false">색 추출</button>
+</div>
+<hr class="line"><h2>색감 보정</h2><label for="strength" class="row">보정 강도　<output id="value">65%</output></label><input id="strength" type="range" min="0" max="100" value="65"><div class="row"><small>원본</small><small>밝은 스캔</small></div><label><input type="checkbox" id="sync" checked> 모든 페이지에 같은 보정</label><hr class="line"><h2>저장</h2><label for="format">파일 형식</label><select id="format"><option value="pdf">PDF · 한 문서로 묶기</option><option value="png">PNG · 페이지별 이미지</option></select><p class="hint" id="formatHint"></p><button id="save" class="primary save" disabled>전체 페이지 저장</button><p class="status" id="status" role="status"></p></aside></div></main>
 <script>
 // js-aruco · https://github.com/jcmellado/js-aruco/blob/master/src/cv.js
 /*
@@ -849,17 +865,12 @@ function pageSize({image,turns}){
   return turns%2?{w:h,h:w}:{w,h};
 }
 function renderScan(page,limit){
-  const {image,points,strength,aspect,turns}=page;
+  const {image,points,strength,turns}=page;
   const {w:sourceWidth,h:sourceHeight}=pageSize(page);
   const [a,b,c,d]=points;
   const width=Math.max(distance(a,b),distance(c,d)),height=Math.max(distance(a,d),distance(b,c));
-  const paper=A4[aspect],ratio=paper?paper[0]/paper[1]:width/height;
-  const cropWidth=paper?Math.min(width,height*ratio):width;
-  const cropHeight=paper?Math.min(height,width/ratio):height;
-  const scale=Math.min(1,limit/Math.max(cropWidth,cropHeight));
-  const w=Math.max(1,Math.round(cropWidth*scale)),h=Math.max(1,Math.round(cropHeight*scale));
-  const uSpan=cropWidth/width,vSpan=cropHeight/height;
-  const uStart=(1-uSpan)/2,vStart=(1-vSpan)/2;
+  const scale=Math.min(1,limit/Math.max(width,height));
+  const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
   const out=canvasOf(w,h),ctx=out.getContext("2d"),frame=ctx.createImageData(w,h);
   const ss=Math.min(1,limit/Math.max(sourceWidth,sourceHeight));
   const src=canvasOf(Math.max(1,Math.round(sourceWidth*ss)),Math.max(1,Math.round(sourceHeight*ss)));
@@ -874,7 +885,7 @@ function renderScan(page,limit){
   const g=(rx*ey-ex*ry)/det,k=(dx*ry-rx*dy)/det;
   const ax=b.x-a.x+g*b.x,bx=d.x-a.x+k*d.x,ay=b.y-a.y+g*b.y,by=d.y-a.y+k*d.y;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const u=uStart+(i+.5)/w*uSpan,v=vStart+(j+.5)/h*vSpan,z=1+g*u+k*v;
+    const u=(i+.5)/w,v=(j+.5)/h,z=1+g*u+k*v;
     const x=Math.max(0,Math.min(src.width-1,(ax*u+bx*v+a.x)/z*src.width/sourceWidth-.5));
     const y=Math.max(0,Math.min(src.height-1,(ay*u+by*v+a.y)/z*src.height/sourceHeight-.5));
     const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
@@ -1069,16 +1080,91 @@ function list(){
     row.append(btn,remove);return row;
   }));$("count").textContent=pages.length+"장";
 }
-function preview(){
-  clearTimeout(timer);if(mode!=="preview"||!current())return;
-  timer=setTimeout(()=>{try{const c=renderScan(current(),1000),target=$("result");target.width=c.width;target.height=c.height;target.getContext("2d").drawImage(c,0,0)}catch(e){$("status").textContent="미리보기 실패 · "+e.message}},40);
+// Scale the entire rectified image. Only the final canvas clips the overflow.
+function drawPage(scan,page,target){
+  const {width,height}=scan;
+  const scale=page.contentSize/100;
+  const drawWidth=width*scale,drawHeight=height*scale;
+  const paper=A4[page.aspect];
+  const ratio=paper?paper[0]/paper[1]:width/height;
+  target.width=Math.max(1,Math.round(Math.min(width,height*ratio)));
+  target.height=Math.max(1,Math.round(Math.min(height,width/ratio)));
+  const ctx=target.getContext("2d");
+  ctx.fillStyle=page.marginColor;
+  ctx.fillRect(0,0,target.width,target.height);
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(scan,(target.width-drawWidth)/2,(target.height-drawHeight)/2,drawWidth,drawHeight);
+  return target;
 }
+let previewScan=null;
+function preview(){
+  clearTimeout(timer);
+  previewScan=null;
+  if(mode!=="preview"||!current())return;
+  timer=setTimeout(()=>{
+    try{
+      previewScan=renderScan(current(),1000);
+      drawPage(previewScan,current(),$("result"));
+    }catch(e){$("status").textContent="미리보기 실패 · "+e.message}
+  },40);
+}
+function updatePlacement(){
+  if(mode!=="preview"){
+    mode="preview";
+    display();
+  }else if(previewScan){
+    drawPage(previewScan,current(),$("result"));
+  }
+}
+function setSampling(active){
+  $("pickColor").setAttribute("aria-pressed",String(active));
+  $("result").classList.toggle("sampling",active);
+  if(active)$("guide").textContent="미리보기에서 여백에 쓸 색을 클릭하세요. Esc로 취소할 수 있습니다.";
+  else if(mode==="preview")$("guide").textContent="스캔 및 여백 설정을 적용한 결과입니다.";
+}
+$("contentSize").oninput=e=>{
+  current().contentSize=Number(e.target.value);
+  $("sizeValue").textContent=e.target.value+"%";
+  updatePlacement();
+};
+$("marginColor").oninput=e=>{
+  current().marginColor=e.target.value;
+  setSampling(false);
+  updatePlacement();
+};
+$("pickColor").onclick=()=>{
+  updatePlacement();
+  setSampling(!$("result").classList.contains("sampling"));
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("result").classList.contains("sampling"))setSampling(false);
+});
+$("result").onclick=e=>{
+  const canvas=$("result");
+  if(!previewScan||!canvas.classList.contains("sampling"))return;
+  // The canvas uses object-fit: contain, so exclude the surrounding empty space.
+  const rect=canvas.getBoundingClientRect();
+  const scale=Math.min(rect.width/canvas.width,rect.height/canvas.height);
+  const x=Math.floor((e.clientX-rect.left-rect.width/2)/scale+canvas.width/2);
+  const y=Math.floor((e.clientY-rect.top-rect.height/2)/scale+canvas.height/2);
+  if(x<0||x>=canvas.width||y<0||y>=canvas.height)return;
+  const rgb=canvas.getContext("2d").getImageData(x,y,1,1).data.slice(0,3);
+  current().marginColor="#"+Array.from(rgb,v=>v.toString(16).padStart(2,"0")).join("");
+  $("marginColor").value=current().marginColor;
+  setSampling(false);
+  updatePlacement();
+};
 function display(){
   clearTimeout(timer);const p=current();list();$("empty").hidden=!!p;svg.toggleAttribute("hidden",!p||mode!=="edit");$("result").hidden=!p||mode!=="preview";
   $("edit").classList.toggle("active",mode==="edit");$("preview").classList.toggle("active",mode==="preview");
   $("save").disabled=!p||busy;$("edit").disabled=$("preview").disabled=!p||busy;$("reset").hidden=svg.hasAttribute("hidden");
   $("title").textContent=p?(index+1)+"페이지":"편집 화면";$("guide").textContent=p?(mode==="edit"?((p.edited?"":p.detected?"종이 영역을 자동으로 지정했습니다. ":"종이 윤곽이 불분명해 전체 이미지를 선택했습니다. ")+"점을 끌거나 방향키로 조정하세요."):"원근과 색감 보정을 적용한 결과입니다."):"";
   $("rotate").disabled=!p||busy;
+  setSampling(false);
+  for(const id of ["contentSize","marginColor","pickColor"])$(id).disabled=!p||busy;
+  $("contentSize").value=p?.contentSize??100;
+  $("sizeValue").textContent=$("contentSize").value+"%";
+  $("marginColor").value=p?.marginColor??"#ffffff";
   $("aspectSync").disabled=!p||busy;$("aspect").disabled=!p||busy;$("aspect").value=p?.aspect??($("aspectSync").checked?sharedAspect:"free");
   $("strength").value=p?.strength??common;$("value").textContent=$("strength").value+"%";
   $("loupe").hidden=true;
@@ -1097,7 +1183,7 @@ async function addFiles(files){
     try{await image.decode();const scale=Math.min(1,96/Math.max(image.naturalWidth,image.naturalHeight)),t=canvasOf(Math.max(1,Math.round(image.naturalWidth*scale)),Math.max(1,Math.round(image.naturalHeight*scale)));t.getContext("2d").drawImage(image,0,0,t.width,t.height);
       $("status").textContent=file.name+" · 종이 영역 찾는 중…";await pause();
       const detected=detectPaper(image);
-      pages.push({image,url,turns:0,name:file.name,thumb:t.toDataURL(),points:detected||corners(image),detected:!!detected,aspect:$("aspectSync").checked?sharedAspect:"free",strength:common});
+      pages.push({image,url,turns:0,contentSize:100,marginColor:"#ffffff",name:file.name,thumb:t.toDataURL(),points:detected||corners(image),detected:!!detected,aspect:$("aspectSync").checked?sharedAspect:"free",strength:common});
     }catch{URL.revokeObjectURL(url);failed.push(file.name)}
   }if(first<pages.length){index=first;mode="edit"}
   }finally{lock(false);display();$("status").textContent=failed.length?"열 수 없는 이미지 · "+failed.join(", "):""}
@@ -1154,7 +1240,9 @@ $("save").onclick=async()=>{
   try{
     for(const [i,p] of pages.entries()){
       $("status").textContent=(i+1)+" / "+pages.length+"페이지 변환 중…";await pause();
-      const c=renderScan(p,4096),w=c.width,h=c.height;
+      const scan=renderScan(p,4096);
+      const c=p.contentSize===100&&p.aspect==="free"?scan:drawPage(scan,p,canvasOf(1,1));
+      const w=c.width,h=c.height;
       const blob=await new Promise(resolve=>c.toBlob(resolve,pdf?"image/jpeg":"image/png",.95));if(!blob)throw Error("이미지를 변환할 수 없습니다.");c.width=1;
       const bytes=new Uint8Array(await blob.arrayBuffer());
       const name=title+"-"+(i+1)+".png";
